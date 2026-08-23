@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "camara-deputados"
-version = "1.1.0"
+version = "1.1.1"
 description = "Cliente assíncrono para a API de Dados Abertos da Câmara dos Deputados"
 readme = "README.md"
 license = "MIT"

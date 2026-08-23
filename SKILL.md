@@ -4,7 +4,7 @@ description: "Research Brazil's Chamber of Deputies using its official open-data
 license: MIT
 metadata:
   author: Daniel Marques
-  version: "1.1.0"
+  version: "1.1.1"
 ---
 
 # Câmara dos Deputados
