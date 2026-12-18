@@ -1,58 +1,81 @@
-# Câmara dos Deputados - Cliente Python
+# camara-deputados
 
 [![Python](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![CI](https://github.com/olegantonov/camara-deputados/actions/workflows/publish-clawhub.yml/badge.svg)](https://github.com/olegantonov/camara-deputados/actions/workflows/publish-clawhub.yml)
 
-Cliente Python assíncrono para a [API de Dados Abertos da Câmara dos Deputados](https://dadosabertos.camara.leg.br).
+Skill para agentes de código compatíveis com SKILL.md e cliente Python assíncrono que consulta a API de Dados Abertos da Câmara dos Deputados, para quem pesquisa, apura ou acompanha deputados, proposições, votações e gastos sem montar cada requisição à mão.
 
-## 📋 Características
+![Fluxo em quatro colunas: quem pergunta, a skill e o pacote camara-deputados, as rotas oficiais da API v2 da Câmara e o que volta](docs/fluxo.svg)
 
-- ✅ Cliente assíncrono com `httpx`
-- ✅ Tratamento robusto de erros com retry automático
-- ✅ Logging estruturado
-- ✅ Type hints completos
-- ✅ Paginação automática
-- ✅ Sem necessidade de autenticação
-- ✅ Suporte a todas as principais funcionalidades da API v2
+## Para quem é
 
-## 🚀 Instalação
+- **Pesquisa:** proposições por tipo, ano e tema; votações por período; composição de órgãos, frentes e blocos.
+- **Jornalismo:** agenda do dia, votos de cada deputado numa votação, despesas da cota parlamentar (CEAP).
+- **Assessoria:** tramitação, autores e votações de uma proposição; pauta de eventos; membros de comissões.
+- **Consulta cidadã:** perfil de um deputado, partidos e a Mesa Diretora.
+
+## Dados e fonte
+
+Fonte: [API de Dados Abertos da Câmara dos Deputados](https://dadosabertos.camara.leg.br), versão 2, em `https://dadosabertos.camara.leg.br/api/v2`. As consultas usam GET público, sem cadastro nem chave. O cliente chama 51 rotas.
+
+| Tema | Rotas |
+| --- | --- |
+| Deputados e despesas (CEAP) | `/deputados`, `/deputados/{id}`, `/deputados/{id}/despesas`, `/discursos`, `/frentes`, `/orgaos`, `/ocupacoes` |
+| Proposições | `/proposicoes`, `/proposicoes/{id}`, `/tramitacoes`, `/votacoes`, `/autores`, `/temas`, `/relacionadas` |
+| Eventos e agenda | `/eventos`, `/eventos/{id}`, `/deputados`, `/orgaos`, `/pauta`, `/votacoes` |
+| Votações | `/votacoes`, `/votacoes/{id}`, `/votos`, `/orientacoes` |
+| Órgãos e comissões | `/orgaos`, `/orgaos/{id}`, `/eventos`, `/membros`, `/votacoes` |
+| Partidos, blocos, frentes e grupos | `/partidos`, `/blocos`, `/frentes`, `/grupos` e subrotas |
+| Legislaturas e Mesa | `/legislaturas`, `/legislaturas/{id}/mesa` |
+| Tabelas de referência | `/referencias/deputados/codSituacao`, `/referencias/proposicoes/codSituacao`, `codTema`, `siglaTipo`, `/referencias/tiposEvento`, `tiposOrgao`, `uf` |
+
+A pasta [`references/`](references/) descreve rotas, formatos de resposta e o cruzamento com o Senado.
+
+## Estado atual
+
+- Versão 1.1.1, conforme `pyproject.toml` e `SKILL.md`. Tags publicadas: `v1.1.0` e `v1.1.1`.
+- Python 3.11 ou mais novo. A única dependência de execução é `httpx`.
+- O cliente tenta cada requisição até 3 vezes em timeout, erro de conexão ou HTTP 5xx, com espera crescente. Listas seguem o link `next` da API até 50 páginas.
+- O workflow [`publish-clawhub.yml`](.github/workflows/publish-clawhub.yml) valida a skill e roda ruff, mypy e os testes de unidade em cada push e pull request. Toda segunda-feira, e sob demanda, roda os testes de integração contra a API real. Numa tag `v*`, publica a skill no ClawHub.
+- Limites conhecidos:
+  - A API v2 não tem rota de presença. `get_presenca_deputado()` levanta `CamaraValidationError`.
+  - `pesquisar_proposicoes(tramitando=True)` levanta `CamaraValidationError`. Use `cod_situacao` com um código de `get_referencias_situacao_proposicao()`.
+
+## Instalação
+
+### Como skill
+
+Clone o repositório na pasta de skills do seu agente. O agente lê `SKILL.md`, consulta `references/` e roda `scripts/camara.py`.
 
 ```bash
-# Clone o repositório
 git clone https://github.com/olegantonov/camara-deputados.git
-cd camara-deputados
-
-# Instale as dependências
-pip install -r requirements.txt
-
-# Para desenvolvimento
-pip install -r requirements-dev.txt
 ```
 
-## 📖 Uso Básico
+### Como pacote Python
 
-### Buscar Deputados
+```bash
+git clone https://github.com/olegantonov/camara-deputados.git
+cd camara-deputados
+pip install -r requirements.txt        # httpx
+pip install -r requirements-dev.txt    # pacote editável com pytest, ruff e mypy
+```
+
+## Exemplo
 
 ```python
 import asyncio
-from camara_client import get_camara_client
+
+from camara_client import CamaraClient
 
 
 async def main():
-    client = get_camara_client()
+    client = CamaraClient()
     try:
-        # Listar os deputados em exercício
-        deputados = await client.lista_deputados()
-
-        # Buscar por nome
-        resultado = await client.buscar_deputado_por_nome("Lula")
-
-        for dep in resultado:
-            print(f"{dep['nome']} ({dep['siglaPartido']}-{dep['siglaUf']})")
-
-        # Detalhes de um deputado
-        detalhe = await client.get_deputado_detalhe(dep["id"])
-        print(f"Email: {detalhe['ultimoStatus']['email']}")
+        partidos = await client.lista_partidos()
+        print(f"{len(partidos)} partidos")
+        for partido in partidos[:3]:
+            print(partido["sigla"], "-", partido["nome"])
     finally:
         await client.close()
 
@@ -60,188 +83,139 @@ async def main():
 asyncio.run(main())
 ```
 
-### Pesquisar Proposições
+Saída real em 18/12/2026:
 
-```python
-# Buscar PLs de 2026 com palavras-chave
-proposicoes = await client.pesquisar_proposicoes(
-    keywords="transporte público",
-    sigla_tipo="PL",
-    ano=2026,
-)
-
-for prop in proposicoes:
-    print(f"{prop['siglaTipo']} {prop['numero']}/{prop['ano']}")
-    print(f"Ementa: {prop['ementa']}")
+```text
+21 partidos
+AVANTE - Avante
+CIDADANIA - Cidadania
+MDB - Movimento Democrático Brasileiro
 ```
 
-### Eventos e Agenda
+## Linha de comando
 
-```python
-from datetime import date, timedelta
+`scripts/camara.py` usa só a biblioteca padrão do Python e imprime o resultado no terminal.
 
-# Eventos de hoje
-eventos = await client.get_eventos_dia()
-
-# Próximos 7 dias
-eventos_semana = await client.get_eventos_periodo(date.today(), date.today() + timedelta(days=7))
-
-for evento in eventos_semana:
-    print(f"{evento['dataHoraInicio']}: {evento['descricaoTipo']}")
-    print(f"Local: {evento['localExterno']['nome']}")
+```bash
+python3 scripts/camara.py agenda                     # agenda de hoje
+python3 scripts/camara.py buscar-pl "energia solar"  # proposições por palavra-chave
+python3 scripts/camara.py referencias temas          # códigos de tema
 ```
 
-### Votações
+| Comando | O que faz |
+| --- | --- |
+| `agenda [data]` | Agenda do dia, hoje por padrão. Data no formato `AAAA-MM-DD` |
+| `deputado <nome>` | Busca deputado por nome |
+| `deputado-id <id>` | Perfil de um deputado |
+| `ocupacoes <id>` | Ocupações declaradas por um deputado |
+| `proposicao <id>` | Detalhes de uma proposição |
+| `relacionadas <id>` | Proposições relacionadas |
+| `buscar-pl <palavras>` | Busca proposições por palavras-chave |
+| `votacoes [data]` | Votações do dia, hoje por padrão |
+| `votos <id_votacao>` | Votos de cada deputado numa votação |
+| `comissao <sigla>` | Busca comissão por sigla |
+| `blocos` | Blocos parlamentares |
+| `frentes [legislatura]` | Frentes parlamentares, da legislatura atual por padrão |
+| `frente <id>` | Detalhes e membros de uma frente |
+| `partido <id>` | Detalhes e membros de um partido |
+| `mesa [legislatura]` | Mesa Diretora |
+| `referencias <tipo>` | Tabelas de referência: `situacao-dep`, `situacao-prop`, `tipo-prop`, `temas`, `tipos-evento`, `tipos-orgao`, `uf` |
 
-```python
-from datetime import date, timedelta
+## Métodos do cliente
 
-# Votações da última semana
-votacoes = await client.get_votacoes_periodo(
-    date.today() - timedelta(days=7),
-    date.today(),
-    id_orgao=180,  # 180 = Plenário
-)
-
-for votacao in votacoes:
-    print(f"{votacao['data']}: {votacao['descricao']}")
-
-# Votos individuais
-votos = await client.get_votos_votacao(votacao["id"])
-for voto in votos:
-    print(f"{voto['deputado_']['nome']}: {voto['tipoVoto']}")
-```
-
-### Despesas Parlamentares (CEAP)
-
-```python
-# Despesas de um deputado em 2026
-despesas = await client.get_despesas_deputado(id_deputado=204554, ano=2026)
-
-total = sum(float(d["valorDocumento"]) for d in despesas)
-print(f"Total gasto: R$ {total:,.2f}")
-
-# Agrupar por tipo
-from collections import Counter
-
-tipos = Counter(d["tipoDespesa"] for d in despesas)
-for tipo, count in tipos.most_common(5):
-    print(f"{tipo}: {count} despesas")
-```
-
-### Tramitação de Proposição
-
-```python
-# Histórico completo de tramitação
-tramitacoes = await client.get_proposicao_tramitacao(id_proposicao=2366661)
-
-for tram in tramitacoes:
-    print(f"{tram['dataHora']}: {tram['descricaoTramitacao']}")
-    print(f"Situação: {tram['descricaoSituacao']}")
-```
-
-## 🔧 Funcionalidades Principais
+Todos os métodos são assíncronos e pertencem a `CamaraClient`.
 
 ### Deputados
-- `lista_deputados(legislatura)` - Lista de deputados
-- `buscar_deputado_por_nome(nome)` - Busca por nome
-- `get_deputado_detalhe(id)` - Perfil completo
-- `get_despesas_deputado(id, ano)` - CEAP/despesas
-- `get_discursos_deputado(id)` - Discursos
-- `get_frentes_deputado(id)` - Frentes parlamentares
-- `get_deputado_orgaos(id)` - Comissões do deputado
-- `get_deputado_ocupacoes(id)` - Histórico profissional
+
+- `lista_deputados(legislatura=None)`
+- `buscar_deputado_por_nome(nome, legislatura=None)`
+- `get_deputado_detalhe(id_deputado)`
+- `get_despesas_deputado(id_deputado, ano=None)`: despesas da CEAP
+- `get_discursos_deputado(id_deputado, ...)`
+- `get_frentes_deputado(id_deputado)`
+- `get_deputado_orgaos(id_deputado)`
+- `get_deputado_ocupacoes(id_deputado)`
+- `get_presenca_deputado(id_deputado, data_inicio, data_fim)`: levanta erro, a API não oferece presença
 
 ### Proposições
-- `pesquisar_proposicoes(keywords, tipo, ano, tema, tramitacao_senado)` - Busca de bills
-- `get_proposicao_detalhe(id)` - Detalhes completos
-- `get_proposicao_tramitacao(id)` - Histórico de tramitação
-- `get_proposicao_votacoes(id)` - Votações da proposição
-- `get_proposicao_autores(id)` - Autores
-- `get_proposicao_temas(id)` - Temas/tags
-- `get_proposicao_relacionadas(id)` - Proposições relacionadas
+
+- `pesquisar_proposicoes(keywords, sigla_tipo, numero, ano, autor, cod_tema, cod_situacao, tramitacao_senado)`
+- `get_proposicao_detalhe(id_proposicao)`
+- `get_proposicao_tramitacao(id_proposicao)`
+- `get_proposicao_votacoes(id_proposicao)`
+- `get_proposicao_autores(id_proposicao)`
+- `get_proposicao_temas(id_proposicao)`
+- `get_proposicao_relacionadas(id_proposicao)`
+- `get_proposicoes_recentes(dias=7)`
 
 ### Eventos
-- `get_eventos_dia(data)` - Agenda do dia
-- `get_eventos_periodo(inicio, fim)` - Eventos em período
-- `get_evento_detalhe(id)` - Detalhes do evento
-- `get_evento_deputados(id)` - Deputados no evento
-- `get_evento_orgaos(id)` - Órgãos organizadores
-- `get_evento_votacoes(id)` - Votações do evento
+
+- `get_eventos_dia(data=None)`
+- `get_eventos_periodo(data_inicio, data_fim)`
+- `get_eventos_semana()`
+- `get_evento_detalhe(id_evento)`
+- `get_evento_deputados(id_evento)`
+- `get_evento_orgaos(id_evento)`
+- `get_evento_votacoes(id_evento)`
+- `get_pauta_evento(id_evento)`
 
 ### Votações
-- `get_votacoes_periodo(inicio, fim, orgao)` - Votações em período
-- `get_votacao_detalhe(id)` - Detalhes da votação
-- `get_votos_votacao(id)` - Votos individuais por deputado
-- `get_orientacoes_votacao(id)` - Orientações de bancada
 
-### Órgãos/Comissões
-- `lista_orgaos()` - Lista de comissões e órgãos
-- `get_orgao_detalhe(id)` - Detalhes do órgão
-- `get_eventos_orgao_periodo(id, inicio, fim)` - Agenda da comissão
-- `get_membros_orgao(id)` - Membros atuais
-- `get_votacoes_orgao(id, inicio, fim)` - Votações da comissão
+- `get_votacoes_periodo(data_inicio, data_fim, id_orgao=None)`
+- `get_votacoes_semana()`
+- `get_votacao_detalhe(id_votacao)`
+- `get_votos_votacao(id_votacao)`
+- `get_orientacoes_votacao(id_votacao)`
 
-### Legislaturas
-- `lista_legislaturas()` - Lista de legislaturas
-- `get_legislatura_detalhe(id)` - Detalhes da legislatura
-- `get_legislatura_mesa(id)` - Mesa diretora
+### Órgãos e comissões
 
-### Partidos
-- `lista_partidos()` - Lista de partidos
-- `get_partido_detalhe(id)` - Detalhes do partido
-- `get_partido_membros(id)` - Deputados do partido
+- `lista_orgaos()`
+- `get_orgao_detalhe(id_orgao)`
+- `get_eventos_orgao_periodo(id_orgao, data_inicio, data_fim)`
+- `get_membros_orgao(id_orgao)`
+- `get_orgao_membros_periodo(id_orgao, data_inicio, data_fim)`
+- `get_votacoes_orgao(id_orgao, ...)`
 
-### Blocos Parlamentares
-- `lista_blocos()` - Lista de blocos
-- `get_bloco_detalhe(id)` - Detalhes do bloco
+### Legislaturas, partidos, blocos, frentes e grupos
 
-### Frentes Parlamentares
-- `lista_frentes(legislatura)` - Lista de frentes
-- `get_frente_detalhe(id)` - Detalhes da frente
-- `get_frente_membros(id)` - Membros da frente
-
-### Grupos
-- `lista_grupos()` - Lista de grupos de trabalho
-- `get_grupo_detalhe(id)` - Detalhes do grupo
-- `get_grupo_historico(id)` - Histórico do grupo
-- `get_grupo_membros(id)` - Membros do grupo
+- `lista_legislaturas()`, `get_legislatura_detalhe(id_legislatura)`, `get_legislatura_mesa(id_legislatura)`
+- `lista_partidos()`, `get_partido_detalhe(id_partido)`, `get_partido_membros(id_partido)`
+- `lista_blocos()`, `get_bloco_detalhe(id_bloco)`
+- `lista_frentes(id_legislatura=None)`, `get_frente_detalhe(id_frente)`, `get_frente_membros(id_frente)`
+- `lista_grupos()`, `get_grupo_detalhe(id_grupo)`, `get_grupo_historico(id_grupo)`, `get_grupo_membros(id_grupo)`
 
 ### Referências
-- `get_referencias_situacao_deputado()` - Códigos de situação
-- `get_referencias_situacao_proposicao()` - Status de proposições
-- `get_referencias_tipo_proposicao()` - Tipos (PL, PEC, etc)
-- `get_referencias_temas()` - Temas/assuntos
-- `get_referencias_tipos_evento()` - Tipos de evento
-- `get_referencias_tipos_orgao()` - Tipos de órgão
-- `get_referencias_uf()` - Unidades federativas
 
-## ⚠️ Tratamento de Erros
+- `get_referencias_situacao_deputado()`
+- `get_referencias_situacao_proposicao()`
+- `get_referencias_tipo_proposicao()`: siglas como PL e PEC
+- `get_referencias_temas()`
+- `get_referencias_tipos_evento()`
+- `get_referencias_tipos_orgao()`
+- `get_referencias_uf()`
 
-O cliente possui exceções específicas:
+## Erros e logs
 
 ```python
 from camara_client import (
-    CamaraAPIError,  # Erro genérico
-    CamaraTimeoutError,  # Timeout
-    CamaraNotFoundError,  # 404
-    CamaraConnectionError,  # Erro de conexão
-    CamaraValidationError,  # Validação de parâmetros
+    CamaraAPIError,         # base de todos os erros
+    CamaraConnectionError,  # falha de conexão
+    CamaraTimeoutError,     # tempo esgotado
+    CamaraNotFoundError,    # HTTP 404
+    CamaraValidationError,  # parâmetro inválido
 )
 
 try:
     deputados = await client.lista_deputados()
 except CamaraTimeoutError:
-    print("A API está demorando para responder")
+    print("A API demorou para responder")
 except CamaraNotFoundError:
     print("Recurso não encontrado")
-except CamaraAPIError as e:
-    print(f"Erro na API: {e}")
+except CamaraAPIError as erro:
+    print(f"Erro na API: {erro}")
 ```
 
-## 📝 Logging
-
-Para habilitar logs:
+O módulo registra avisos no logger `camara_client`. Para ver os detalhes:
 
 ```python
 import logging
@@ -249,145 +223,62 @@ import logging
 logging.basicConfig(level=logging.DEBUG, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
 ```
 
-## 🔗 Recursos
-
-- [Documentação da API](https://dadosabertos.camara.leg.br)
-- [Swagger UI](https://dadosabertos.camara.leg.br/swagger/api.html)
-- [SKILL.md](SKILL.md) - Referência completa de endpoints
-- [Portal de Dados Abertos](https://www2.camara.leg.br/transparencia/dados-abertos)
-
-## 🧪 Testes
+## Testes
 
 ```bash
-# Executar testes
-pytest
-
-# Com coverage
-pytest --cov=camara_client --cov-report=html
-
-# Apenas testes unitários
-pytest tests/unit/
-
-# Apenas testes de integração
-pytest tests/integration/
+pytest -m "not integration"                       # unidade, sem rede
+pytest -m integration                             # integração, chama a API real
+pytest --cov=camara_client --cov-report=html      # cobertura
 ```
 
-## 💡 Exemplos Avançados
+## Mais exemplos
 
-### Análise de Gastos por Partido
+### Projetos de lei de um ano por palavra-chave
 
 ```python
-from collections import defaultdict
-
-deputados = await client.lista_deputados()
-gastos_partido = defaultdict(float)
-
-for dep in deputados[:10]:  # Top 10 para exemplo
-    despesas = await client.get_despesas_deputado(dep["id"], ano=2026)
-    total = sum(float(d["valorDocumento"]) for d in despesas)
-    gastos_partido[dep["siglaPartido"]] += total
-
-for partido, total in sorted(gastos_partido.items(), key=lambda x: x[1], reverse=True):
-    print(f"{partido}: R$ {total:,.2f}")
+pls = await client.pesquisar_proposicoes(keywords="educação", sigla_tipo="PL", ano=2026)
+for pl in pls[:5]:
+    print(f"{pl['siglaTipo']} {pl['numero']}/{pl['ano']}: {pl['ementa'][:80]}")
 ```
 
-### Monitor de Votações em Tempo Real
+### Votações da semana e votos nominais
 
 ```python
-import asyncio
-from datetime import date
-
-
-async def monitor_votacoes():
-    client = get_camara_client()
-    try:
-        while True:
-            votacoes = await client.get_votacoes_periodo(
-                date.today(),
-                date.today(),
-                id_orgao=180,  # Plenário
-            )
-
-            print(f"Votações hoje: {len(votacoes)}")
-            for v in votacoes[-5:]:  # Últimas 5
-                print(f"  - {v['dataHoraRegistro']}: {v['descricao']}")
-
-            await asyncio.sleep(300)  # Check a cada 5 minutos
-    finally:
-        await client.close()
-
-
-asyncio.run(monitor_votacoes())
+votacoes = await client.get_votacoes_semana()
+if votacoes:
+    votos = await client.get_votos_votacao(votacoes[0]["id"])
+    print(f"{len(votos)} votos registrados")
 ```
 
-### Blocos e Frentes Parlamentares
+### Despesas da CEAP somadas por tipo
 
 ```python
-# Listar blocos parlamentares
-blocos = await client.lista_blocos()
-for bloco in blocos:
-    print(f"{bloco['id']}: {bloco['nome']}")
+from collections import Counter
 
-# Frentes parlamentares da legislatura atual
-frentes = await client.lista_frentes(id_legislatura=57)
-for frente in frentes[:10]:
-    print(f"{frente['titulo']}")
-
-# Membros de uma frente
-membros = await client.get_frente_membros(frente["id"])
-for m in membros:
-    print(f"  {m['nome']} ({m.get('titulo', 'membro')})")
+despesas = await client.get_despesas_deputado(id_deputado, ano=2026)
+por_tipo = Counter()
+for despesa in despesas:
+    por_tipo[despesa["tipoDespesa"]] += float(despesa["valorDocumento"])
+for tipo, total in por_tipo.most_common(5):
+    print(f"{tipo}: R$ {total:,.2f}")
 ```
 
-### Mesa Diretora
+`id_deputado` vem de `lista_deputados()` ou `buscar_deputado_por_nome()`.
+
+### Tabelas de referência
 
 ```python
-# Mesa da legislatura atual
-mesa = await client.get_legislatura_mesa(57)
-for membro in mesa:
-    print(f"{membro['titulo']}: {membro['nome']} ({membro['siglaPartido']}-{membro['siglaUf']})")
-```
-
-### Dados de Referência
-
-```python
-# Listar todos os temas disponíveis para filtro
 temas = await client.get_referencias_temas()
-for tema in temas:
-    print(f"  {tema['cod']}: {tema['nome']}")
-
-# Listar UFs
 ufs = await client.get_referencias_uf()
 ```
 
-### Proposições em Tramitação no Senado
+## Links
 
-```python
-# Buscar projetos originados na Câmara que estão no Senado
-no_senado = await client.pesquisar_proposicoes(sigla_tipo="PL", tramitacao_senado=True)
-for prop in no_senado:
-    print(f"PL {prop['numero']}/{prop['ano']}: {prop['ementa'][:60]}")
-```
+- [Portal de Dados Abertos da Câmara](https://dadosabertos.camara.leg.br)
+- [Swagger da API v2](https://dadosabertos.camara.leg.br/swagger/api.html)
+- [SKILL.md](SKILL.md), instruções para o agente
+- [references/](references/), rotas, formatos de resposta e cruzamento com o Senado
 
-## 📄 Licença
+## Licença e autoria
 
-MIT License
-
-## 🤝 Contribuindo
-
-Contribuições são bem-vindas! Por favor:
-
-1. Fork o projeto
-2. Crie uma branch para sua feature (`git checkout -b feature/AmazingFeature`)
-3. Commit suas mudanças (`git commit -m 'Add some AmazingFeature'`)
-4. Push para a branch (`git push origin feature/AmazingFeature`)
-5. Abra um Pull Request
-
-## 👨💻 Autor
-
-Daniel Marques - [@olegantonov](https://github.com/olegantonov)
-
-## 🙏 Agradecimentos
-
-- Câmara dos Deputados pela disponibilização da API de Dados Abertos
-- Comunidade Python Brasil
+Licença MIT. Autor: Daniel Marques ([@olegantonov](https://github.com/olegantonov)).

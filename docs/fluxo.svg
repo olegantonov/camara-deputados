@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="440" viewBox="0 0 960 440" role="img" aria-labelledby="cd-title cd-desc">
+<title id="cd-title">camara-deputados: do pedido ao dado oficial</title>
+<desc id="cd-desc">Fluxo em quatro colunas. Quem pesquisa, faz jornalismo, assessoria ou consulta cidadã pede ao agente ou chama o pacote em Python. A skill camara-deputados e a classe CamaraClient consultam rotas da API v2 da Câmara, como /deputados, /proposicoes e /votacoes. Voltam JSON com os campos oficiais, listas com todas as páginas e erros tipados.</desc>
+<style>
+    .cd-h1 { font: 400 22px Georgia, 'Times New Roman', serif; fill: #1f2328; }
+    .cd-eye { font: 600 11px ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace; fill: #57606a; letter-spacing: 0.06em; }
+    .cd-item { font: 600 14px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif; fill: #1f2328; }
+    .cd-note { font: 400 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif; fill: #57606a; }
+    .cd-note-acc { font: 400 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif; fill: #0550ae; }
+    .cd-name-acc { font: 700 13px ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace; fill: #0550ae; }
+    .cd-mono { font: 400 12px ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace; fill: #1f2328; }
+    .cd-host { font: 400 11.5px ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace; fill: #57606a; }
+    .cd-ep { font: 400 12px ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace; fill: #1f2328; }
+    .cd-title { font: 600 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif; fill: #1f2328; }
+    .cd-foot { font: 400 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif; fill: #57606a; }
+    </style>
+<defs>
+<marker id="cd-arr-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#57606a"/></marker>
+<marker id="cd-arr-link" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#0969da"/></marker>
+</defs>
+<rect x="0.75" y="0.75" width="958.5" height="438.5" rx="8" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
+<text class="cd-h1" x="24" y="48">camara-deputados: do pedido ao dado oficial</text>
+<text class="cd-eye" x="24" y="84">1 QUEM PERGUNTA</text>
+<text class="cd-eye" x="208" y="84">2 SKILL E PACOTE</text>
+<text class="cd-eye" x="420" y="84">3 ROTAS OFICIAIS</text>
+<text class="cd-eye" x="776" y="84">4 O QUE VOLTA</text>
+<line x1="168" y1="240" x2="206" y2="240" stroke="#57606a" stroke-width="1.5" marker-end="url(#cd-arr-muted)"/>
+<line x1="380" y1="240" x2="418" y2="240" stroke="#0969da" stroke-width="1.5" marker-end="url(#cd-arr-link)"/>
+<line x1="736" y1="240" x2="774" y2="240" stroke="#57606a" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#cd-arr-muted)"/>
+<g id="cd-box-a">
+<rect x="24" y="96" width="144" height="288" rx="6" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+<text class="cd-item" x="40" y="128">Pesquisa</text>
+<text class="cd-item" x="40" y="156">Jornalismo</text>
+<text class="cd-item" x="40" y="184">Assessoria</text>
+<text class="cd-item" x="40" y="212">Consulta cidadã</text>
+<text class="cd-note" x="40" y="252">pede ao agente</text>
+<text class="cd-note" x="40" y="269">ou chama em Python</text>
+</g>
+<g id="cd-box-b">
+<rect x="208" y="96" width="172" height="288" rx="6" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/>
+<text class="cd-name-acc" x="224" y="128">camara-deputados</text>
+<text class="cd-note-acc" x="224" y="154">para o agente</text>
+<text class="cd-mono" x="224" y="171">SKILL.md</text>
+<text class="cd-mono" x="224" y="189">references/</text>
+<text class="cd-mono" x="224" y="207">scripts/camara.py</text>
+<text class="cd-note-acc" x="224" y="233">para o Python</text>
+<text class="cd-mono" x="224" y="250">camara_client.py</text>
+<text class="cd-mono" x="224" y="268">CamaraClient</text>
+<text class="cd-note-acc" x="224" y="294">até 3 tentativas</text>
+</g>
+<g id="cd-box-c">
+<rect x="420" y="96" width="316" height="288" rx="6" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+<text class="cd-host" x="436" y="128">dadosabertos.camara.leg.br/api/v2</text>
+<text class="cd-ep" x="436" y="149">/deputados</text>
+<text class="cd-ep" x="436" y="168">/deputados/{id_deputado}/despesas</text>
+<text class="cd-ep" x="436" y="187">/proposicoes</text>
+<text class="cd-ep" x="436" y="206">/votacoes/{id_votacao}/votos</text>
+<text class="cd-ep" x="436" y="225">/eventos</text>
+<text class="cd-ep" x="436" y="244">/orgaos/{id_orgao}/membros</text>
+<text class="cd-ep" x="436" y="263">/partidos</text>
+<text class="cd-ep" x="436" y="282">/frentes</text>
+<text class="cd-ep" x="436" y="301">/referencias/proposicoes/codTema</text>
+<text class="cd-note" x="436" y="324">e mais 42 rotas no código</text>
+</g>
+<g id="cd-box-d">
+<rect x="776" y="96" width="160" height="288" rx="6" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+<text class="cd-title" x="792" y="128">JSON oficial</text>
+<text class="cd-note" x="792" y="147">campos com os nomes</text>
+<text class="cd-note" x="792" y="164">da fonte</text>
+<text class="cd-title" x="792" y="195">Páginas unidas</text>
+<text class="cd-note" x="792" y="214">segue o link next</text>
+<text class="cd-note" x="792" y="231">até 50 páginas</text>
+<text class="cd-title" x="792" y="262">Erros tipados</text>
+<text class="cd-mono" x="792" y="281">CamaraAPIError</text>
+<text class="cd-note" x="792" y="299">e subclasses</text>
+</g>
+<text class="cd-foot" x="24" y="416">Fonte: API de Dados Abertos da Câmara dos Deputados. Requisições GET públicas, sem chave de acesso.</text>
+</svg>
