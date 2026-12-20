@@ -15,10 +15,10 @@ Comandos:
   votos <votacao_id>      Votos individuais de uma votação
   comissao <sigla>        Busca comissão por sigla
   blocos                  Lista blocos parlamentares
-  frentes [legislatura]   Lista frentes parlamentares (default: legislatura 57)
+  frentes [legislatura]   Lista frentes parlamentares (default: legislatura atual)
   frente <id>             Detalhes e membros de uma frente parlamentar
   partido <id>            Detalhes e membros de um partido
-  mesa [legislatura]      Mesa diretora (default: legislatura 57)
+  mesa [legislatura]      Mesa diretora (default: legislatura atual)
   referencias <tipo>      Dados de referência (situacao-dep, situacao-prop,
                           tipo-prop, temas, tipos-evento, tipos-orgao, uf)
 """
@@ -32,14 +32,27 @@ from datetime import date
 BASE = "https://dadosabertos.camara.leg.br/api/v2"
 
 
+def legislatura_pela_data(dia=None):
+    """Calcula a legislatura pela regra fixa: quatro anos a partir de 1º de fevereiro.
+
+    A 57ª vai de 01/02/2023 a 31/01/2027; a 58ª começa em 01/02/2027.
+    """
+    d = dia or date.today()
+    ano_inicio = d.year if (d.month, d.day) >= (2, 1) else d.year - 1
+    return 57 + (ano_inicio - 2023) // 4
+
+
 def legislatura_atual():
-    """Resolve a legislatura vigente sem manter um número fixo no CLI."""
+    """Resolve a legislatura vigente pela API; sem resposta dela, calcula pela data."""
     hoje = date.today().isoformat()
-    legislaturas = get("/legislaturas", {"itens": 100}).get("dados", [])
+    try:
+        legislaturas = get("/legislaturas", {"itens": 100}).get("dados", [])
+    except Exception:
+        legislaturas = []
     for legislatura in legislaturas:
         if legislatura.get("dataInicio", "") <= hoje <= legislatura.get("dataFim", "9999-12-31"):
             return legislatura["id"]
-    raise RuntimeError("Não foi possível resolver a legislatura atual")
+    return legislatura_pela_data()
 
 
 def get(path, params=None):
